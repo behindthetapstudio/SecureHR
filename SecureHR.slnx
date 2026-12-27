@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SecureHR.Core/SecureHR.Core.csproj" />
+    <Project Path="src/SecureHR.Api/SecureHR.Api.csproj" />
+    <Project Path="src/SecureHR.Web/SecureHR.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SecureHR.Tests/SecureHR.Tests.csproj" />
+  </Folder>
+</Solution>

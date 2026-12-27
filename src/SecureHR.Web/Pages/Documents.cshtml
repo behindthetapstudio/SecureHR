@@ -1,0 +1,27 @@
+@page "{handler?}/{id:int?}"
+@model DocumentsModel
+@{ ViewData["Title"] = "Documents"; }
+<h1>My documents <small>private to you and HR</small></h1>
+<partial name="_Denied" model="Model" />
+@if (Model.Message is not null) { <div class="notice">@Model.Message</div> }
+<div class="grid leave">
+    <section class="card">
+        <h3>Upload</h3>
+        <form method="post" enctype="multipart/form-data" class="form">
+            <label>File <input type="file" name="File" accept=".pdf,.png,.jpg,.jpeg" required /></label>
+            <label>Category <select name="Category"><option>ID proof</option><option>Address proof</option><option>Certificate</option><option>Other</option></select></label>
+            <button class="btn">Upload</button>
+        </form>
+        <p class="muted small">PDF, PNG or JPEG up to 5 MB, checked by what's inside the file, not its name. Stored in private storage under a random name.</p>
+    </section>
+    <section class="card wide">
+        <h3>Your files</h3>
+        @if (Model.Docs.Count == 0) { <p class="muted">No documents yet.</p> }
+        else {
+        <table class="list inner">
+            <thead><tr><th>File</th><th>Category</th><th>Size</th><th>Uploaded</th><th></th></tr></thead>
+            <tbody>@foreach (var d in Model.Docs) {
+                <tr><td>📄 @d.FileName</td><td>@d.Category</td><td>@Fmt.Size(d.Size)</td><td>@d.UploadedAt.ToString("d MMM yyyy")</td><td><a href="/Documents/Open/@d.Id">Open</a></td></tr> }</tbody>
+        </table> }
+    </section>
+</div>

@@ -1,0 +1,44 @@
+@using System.Security.Claims
+@inject IConfiguration Config
+@{
+    var path = Context.Request.Path.Value ?? "/";
+    var entra = !string.IsNullOrEmpty(Config["AzureAd:ClientId"]);
+    var name = User.FindFirstValue("name") ?? "";
+    var roles = User.FindAll("roles").Select(c => c.Value).Where(Roles.All.Contains).ToList();
+    string Active(string p) => (p == "/" ? path == "/" : path.StartsWith(p, StringComparison.OrdinalIgnoreCase)) ? "active" : "";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@(ViewData["Title"] is string t ? $"{t} · SecureHR" : "SecureHR")</title>
+    <link rel="stylesheet" href="~/site.css" asp-append-version="true" />
+</head>
+<body>
+<header class="top">
+    <a class="brand" href="/"><span class="logo">◈</span> SecureHR</a>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <nav>
+            <a class="@Active("/")" href="/">Home</a>
+            <a class="@Active("/Directory")" href="/Directory">Directory</a>
+            @if (User.IsInRole(Roles.Manager)) { <a class="@Active("/Team")" href="/Team">My team</a> }
+            <a class="@Active("/Leave")" href="/Leave">Leave</a>
+            <a class="@Active("/Documents")" href="/Documents">Documents</a>
+            @if (User.IsInRole(Roles.HR) || User.IsInRole(Roles.Admin)) { <a class="@Active("/Audit")" href="/Audit">Audit log</a> }
+            @if (User.IsInRole(Roles.Admin)) { <a class="@Active("/Keys")" href="/Keys">Keys</a> }
+            <a class="@Active("/Security")" href="/Security">My access</a>
+        </nav>
+        <div class="who">
+            <span class="avatar">@Fmt.Initials(name)</span>
+            <span class="who-text"><b>@name</b><span>@foreach (var r in roles) { <i class="role role-@r.Split('.').Last().ToLower()">@Roles.Label(r)</i> }</span></span>
+            @if (entra) { <a class="signout" href="/MicrosoftIdentity/Account/SignOut">Sign out</a> }
+            else { <form method="post" action="/SignOut"><button class="signout">Sign out</button></form> }
+        </div>
+    }
+</header>
+<main>@RenderBody()</main>
+<footer>SecureHR · a Behind the Tap Azure project · Hoysala Cycleworks is an invented company · @(entra ? "Signed in with Microsoft Entra ID" : "Local mode: test sign-in, no Azure needed")</footer>
+</body>
+</html>

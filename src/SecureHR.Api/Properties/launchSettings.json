@@ -1,0 +1,9 @@
+{
+  "profiles": {
+    "SecureHR.Api": {
+      "commandName": "Project",
+      "applicationUrl": "http://localhost:5601",
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+    }
+  }
+}

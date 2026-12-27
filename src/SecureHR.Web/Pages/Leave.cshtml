@@ -1,0 +1,30 @@
+@page
+@model LeaveModel
+@{ ViewData["Title"] = "Leave"; }
+<h1>Leave</h1>
+<partial name="_Denied" model="Model" />
+@if (Model.Message is not null) { <div class="notice">@Model.Message</div> }
+<div class="grid leave">
+    <section class="card">
+        <h3>Request leave</h3>
+        <form method="post" class="form">
+            <label>From <input type="date" name="From" value="@Model.From.ToString("yyyy-MM-dd")" required /></label>
+            <label>To <input type="date" name="To" value="@Model.To.ToString("yyyy-MM-dd")" required /></label>
+            <label>Type <select name="Type"><option>Earned</option><option>Casual</option><option>Sick</option></select></label>
+            <label>Reason <input name="Reason" maxlength="300" placeholder="Optional" /></label>
+            <button class="btn">Send request</button>
+        </form>
+    </section>
+    <section class="card wide">
+        <h3>Requests you can see</h3>
+        <table class="list inner">
+            <thead><tr><th>Who</th><th>Dates</th><th>Days</th><th>Type</th><th>Reason</th><th>Status</th><th></th></tr></thead>
+            <tbody>@foreach (var l in Model.Requests) {
+                <tr><td>@l.EmployeeName</td><td>@l.From.ToString("d MMM") – @l.To.ToString("d MMM")</td><td>@l.Days</td><td>@l.Type</td><td>@l.Reason</td>
+                    <td><span class="pill st-@l.Status.ToLower()">@l.Status</span>@if (l.DecidedBy is not null) {<small> by @l.DecidedBy</small>}</td>
+                    <td class="row-actions">@if (l.CanDecide) {
+                        <form method="post" asp-page-handler="Decide" asp-route-id="@l.Id" asp-route-approve="true"><button class="btn small">Approve</button></form>
+                        <form method="post" asp-page-handler="Decide" asp-route-id="@l.Id" asp-route-approve="false"><button class="btn small ghost">Reject</button></form> }</td></tr> }</tbody>
+        </table>
+    </section>
+</div>

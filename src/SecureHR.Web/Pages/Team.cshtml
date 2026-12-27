@@ -1,0 +1,16 @@
+@page
+@model TeamModel
+@{ ViewData["Title"] = "My team"; }
+<h1>My team <small>everyone in your reporting line</small></h1>
+<partial name="_Denied" model="Model" />
+@if (Model.DeniedTitle is null)
+{
+<table class="list">
+    <thead><tr><th>Name</th><th>Title</th><th>Department</th><th>Location</th><th>Line</th></tr></thead>
+    <tbody>@foreach (var p in Model.Team) {
+        <tr><td><a class="person-link" href="/Employee/@p.Id"><span class="avatar">@Fmt.Initials(p.Name)</span>@p.Name</a></td>
+            <td>@p.Title</td><td>@p.Department</td><td>@p.Location</td>
+            <td>@(p.ManagerId == Model.MyId ? "Direct report" : "Indirect")</td></tr> }</tbody>
+</table>
+<p class="muted small">You can open their profiles, leave and documents list. Pay details stay with HR and the employee.</p>
+}

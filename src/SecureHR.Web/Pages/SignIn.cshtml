@@ -1,0 +1,19 @@
+@page
+@model SignInModel
+@{ ViewData["Title"] = "Sign in"; }
+<div class="signin">
+    <h1>Sign in to SecureHR</h1>
+    <p class="muted">Local mode: pick a person at Hoysala Cycleworks to see the app through their eyes. In Azure, this page is Microsoft Entra ID, and the roles below come from Entra app role assignments.</p>
+    <div class="people">
+        @foreach (var p in Seed.People)
+        {
+            <form method="post" action="/SignIn/@p.Alias" class="person">
+                <button>
+                    <span class="avatar big">@Fmt.Initials(p.Name)</span>
+                    <span class="person-text"><b>@p.Name</b><span>@p.Title</span>
+                        <span>@foreach (var r in p.Roles) { <i class="role role-@r.Split('.').Last().ToLower()">@Roles.Label(r)</i> }</span></span>
+                </button>
+            </form>
+        }
+    </div>
+</div>

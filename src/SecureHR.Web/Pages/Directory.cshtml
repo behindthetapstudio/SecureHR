@@ -1,0 +1,19 @@
+@page "{handler?}"
+@model DirectoryModel
+@{ ViewData["Title"] = "Directory"; var names = Model.People.ToDictionary(p => p.Id, p => p.Name); }
+<div class="page-head"><h1>Company directory <small>@Model.People.Count people · everyone can see this page</small></h1>
+@if (Model.IsHR) { <a class="btn ghost" href="/Directory/Export">Export payroll (signed CSV)</a> }</div>
+<partial name="_Denied" model="Model" />
+<table class="list">
+    <thead><tr><th>Name</th><th>Title</th><th>Department</th><th>Location</th><th>Reports to</th></tr></thead>
+    <tbody>
+    @foreach (var p in Model.People)
+    {
+        <tr>
+            <td><a class="person-link" href="/Employee/@p.Id"><span class="avatar">@Fmt.Initials(p.Name)</span>@p.Name</a></td>
+            <td>@p.Title</td><td>@p.Department</td><td>@p.Location</td>
+            <td>@(p.ManagerId is int m ? names[m] : "—")</td>
+        </tr>
+    }
+    </tbody>
+</table>

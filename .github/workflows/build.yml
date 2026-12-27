@@ -1,0 +1,49 @@
+name: Build and publish SecureHR
+
+# Every push to main: build, run the tests (access rules, encryption, the API with real tokens), then publish
+# the web app and the API as public container images on GitHub Container Registry (free for public images).
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - run: dotnet build SecureHR.slnx -c Release
+      - run: dotnet test tests/SecureHR.Tests -c Release --no-build
+      # Fail the build if any package has a known vulnerability.
+      - run: dotnet list SecureHR.slnx package --vulnerable --include-transitive 2>&1 | tee vuln.txt && ! grep -q "has the following vulnerable packages" vuln.txt
+
+  images:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [ web, api ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: '${{ github.actor }}', password: '${{ secrets.GITHUB_TOKEN }}' }
+      - id: meta
+        run: |
+          echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+          echo "project=SecureHR.$(echo ${{ matrix.app }} | sed 's/.*/\u&/')" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: src/${{ steps.meta.outputs.project }}/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/${{ steps.meta.outputs.owner }}/securehr-${{ matrix.app }}:latest
+            ghcr.io/${{ steps.meta.outputs.owner }}/securehr-${{ matrix.app }}:${{ github.sha }}

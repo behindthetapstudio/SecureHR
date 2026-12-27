@@ -1,0 +1,15 @@
+@page
+@model AuditModel
+@{ ViewData["Title"] = "Audit log"; }
+<h1>Audit log <small>every pay view, document open and refusal · newest first</small></h1>
+<partial name="_Denied" model="Model" />
+@if (Model.DeniedTitle is null)
+{
+<table class="list">
+    <thead><tr><th>When</th><th>Who</th><th>Roles</th><th>Action</th><th>Employee</th><th>Result</th><th>Why</th></tr></thead>
+    <tbody>@foreach (var a in Model.Events) {
+        <tr class="@(a.Allowed ? "" : "row-denied")"><td class="nowrap">@a.At.ToLocalTime().ToString("d MMM HH:mm:ss")</td><td>@a.Actor.Split('@')[0]</td><td class="small">@a.ActorRoles</td>
+            <td>@a.Action</td><td>@(a.TargetEmployeeId is int t && Model.Names.TryGetValue(t, out var n) ? n : "—")</td>
+            <td><span class="pill @(a.Allowed ? "st-approved" : "st-rejected")">@(a.Allowed ? "Allowed" : "Denied")</span></td><td class="small">@a.Detail</td></tr> }</tbody>
+</table>
+}

@@ -1,0 +1,49 @@
+@page
+@model IndexModel
+@{ ViewData["Title"] = "Home"; }
+<h1>Hello, @(Model.Me?.Profile.Name.Split(' ')[0] ?? "there") <small>@DateTime.Now.ToString("dddd, d MMMM")</small></h1>
+<partial name="_Denied" model="Model" />
+@if (Model.Me is { } me)
+{
+<div class="grid">
+    <section class="card">
+        <h3>Your profile</h3>
+        <div class="profile-head"><span class="avatar big">@Fmt.Initials(me.Profile.Name)</span>
+            <div><b>@me.Profile.Name</b><div class="muted">@me.Profile.Title · @me.Profile.Department</div></div></div>
+        <dl>
+            <dt>Sign-in name</dt><dd>@me.Profile.Upn</dd>
+            <dt>Location</dt><dd>@me.Profile.Location</dd>
+            <dt>Joined</dt><dd>@me.Profile.JoinedOn.ToString("d MMM yyyy")</dd>
+            <dt>Reports to</dt><dd>@(me.Profile.ManagerName ?? "—")</dd>
+        </dl>
+        <a class="btn ghost" href="/Employee/@me.Profile.Id">Open my record</a>
+    </section>
+    <section class="card">
+        <h3>Who the directory says you are</h3>
+        @if (Model.Card is { } c)
+        {
+            <div class="source-tag">@c.Source</div>
+            <dl>
+                <dt>Name</dt><dd>@c.DisplayName</dd>
+                <dt>Job title</dt><dd>@(c.JobTitle ?? "—")</dd>
+                <dt>Email</dt><dd>@(c.Mail ?? "—")</dd>
+                <dt>Manager</dt><dd>@(c.ManagerName ?? "—")</dd>
+            </dl>
+        }
+        <p class="muted small">Read with your own permission (User.Read). The app can't read anyone else's profile from the directory.</p>
+    </section>
+    <section class="card">
+        <h3>Your access</h3>
+        <div class="roles-big">@foreach (var r in me.Roles) { <i class="role role-@r.Split('.').Last().ToLower()">@Roles.Label(r)</i> }</div>
+        <ul class="can">
+            <li class="yes">See the company directory</li>
+            <li class="yes">See your own pay and documents</li>
+            <li class="@(Model.IsManager ? "yes" : "no")">See your team and approve their leave</li>
+            <li class="@(Model.IsHR ? "yes" : "no")">See everyone's pay (HR only)</li>
+            <li class="@(Model.IsHR || Model.IsAdmin ? "yes" : "no")">Read the audit log (HR and IT)</li>
+            <li class="@(Model.IsAdmin ? "yes" : "no")">Rotate encryption keys (IT only)</li>
+        </ul>
+        @if (Model.PendingApprovals > 0) { <a class="btn" href="/Leave">@Model.PendingApprovals leave request@(Model.PendingApprovals == 1 ? "" : "s") waiting for you</a> }
+    </section>
+</div>
+}

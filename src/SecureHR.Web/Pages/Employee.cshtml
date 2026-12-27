@@ -1,0 +1,58 @@
+@page "{id:int}"
+@model EmployeeModel
+@{ ViewData["Title"] = Model.Profile?.Name ?? "Employee"; }
+@if (Model.Profile is { } p)
+{
+    <div class="emp-head">
+        <span class="avatar huge">@Fmt.Initials(p.Name)</span>
+        <div><h1>@p.Name</h1><div class="muted">@p.Title · @p.Department · @p.Location</div></div>
+    </div>
+    <div class="grid two">
+        <section class="card">
+            <h3>Profile</h3>
+            <dl>
+                <dt>Sign-in name</dt><dd>@p.Upn</dd>
+                <dt>Joined</dt><dd>@p.JoinedOn.ToString("d MMM yyyy")</dd>
+                <dt>Reports to</dt><dd>@(p.ManagerName ?? "—")</dd>
+                <dt>Direct reports</dt><dd>@p.DirectReports</dd>
+            </dl>
+        </section>
+        <section class="card pay">
+            <h3>Pay details <span class="lock">🔒 encrypted</span></h3>
+            @if (Model.Pay is { } pay)
+            {
+                <dl class="big">
+                    <dt>Annual salary</dt><dd class="money">@Fmt.Rupees(pay.AnnualSalary)</dd>
+                    <dt>Bank account</dt><dd class="mono">@pay.BankAccount</dd>
+                    <dt>PAN</dt><dd class="mono">@pay.Pan</dd>
+                </dl>
+                <p class="muted small">Decrypted just now with key <code>@ShortKey(pay.KeyId)</code>. This view was written to the audit log.</p>
+            }
+            else if (Model.PayDenied is not null)
+            {
+                <div class="denied small-denied"><div class="denied-icon">⛔</div><div><b>Access denied</b><p>@Model.PayDenied</p><small>Refused by the API, and audited.</small></div></div>
+            }
+            else
+            {
+                <p class="muted">Salary, bank account and PAN are stored encrypted. Showing them is audited.</p>
+                <form method="post" asp-page-handler="Pay"><button class="btn">Show pay details</button></form>
+            }
+        </section>
+    </div>
+    <section class="card">
+        <h3>Documents</h3>
+        @if (Model.DocsDenied is not null) { <p class="muted">🔒 @Model.DocsDenied</p> }
+        else if (Model.Docs.Count == 0) { <p class="muted">No documents yet.</p> }
+        else
+        {
+            <table class="list inner">
+                <thead><tr><th>File</th><th>Category</th><th>Size</th><th>Uploaded</th><th></th></tr></thead>
+                <tbody>@foreach (var d in Model.Docs) {
+                    <tr><td>📄 @d.FileName</td><td>@d.Category</td><td>@Fmt.Size(d.Size)</td><td>@d.UploadedAt.ToString("d MMM yyyy")</td>
+                        <td><a href="/Documents/Open/@d.Id">Open</a></td></tr> }</tbody>
+            </table>
+        }
+    </section>
+}
+<partial name="_Denied" model="Model" />
+@functions { static string ShortKey(string id) => id.StartsWith("local:") ? id : string.Join('/', id.TrimEnd('/').Split('/')[^3..]); }

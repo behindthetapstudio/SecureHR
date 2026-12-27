@@ -1,0 +1,22 @@
+@page
+@model KeysModel
+@{ ViewData["Title"] = "Keys"; }
+<h1>Encryption keys <small>IT admins only · nobody here can see pay</small></h1>
+<partial name="_Denied" model="Model" />
+@if (Model.Rotated is { } r) { <div class="notice">Rotated. New key version <code>@r.NewKeyId</code>. Rewrapped @r.Rewrapped data keys; no salary was decrypted or re-encrypted.</div> }
+@if (Model.Status is { } s)
+{
+<div class="grid two">
+    <section class="card">
+        <h3>Key-encryption key (KEK)</h3>
+        <dl><dt>Current version</dt><dd><code>@s.CurrentKeyId</code></dd></dl>
+        <form method="post"><button class="btn">Rotate key</button></form>
+        <p class="muted small">Creates a new key version in Key Vault, then rewraps each employee's data key with it. Old versions stay in the vault so nothing breaks halfway.</p>
+    </section>
+    <section class="card">
+        <h3>Rows per key version</h3>
+        <table class="list inner"><thead><tr><th>Key version</th><th>Employees</th></tr></thead>
+            <tbody>@foreach (var kv in s.RowsPerKey) { <tr><td><code>@kv.Key</code></td><td>@kv.Value</td></tr> }</tbody></table>
+    </section>
+</div>
+}

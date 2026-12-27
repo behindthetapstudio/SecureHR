@@ -1,0 +1,17 @@
+@page
+@model SecurityModel
+@{ ViewData["Title"] = "My access"; }
+<h1>My access <small>what the app and the API know about you</small></h1>
+<partial name="_Denied" model="Model" />
+<div class="grid two">
+    <section class="card">
+        <h3>Your sign-in (the web app)</h3>
+        <p class="muted small">From your ID token, kept in an encrypted cookie. Used only to show the right menu.</p>
+        <table class="claims">@foreach (var c in Model.WebClaims) { <tr><th>@c.Key</th><td>@c.Value</td></tr> }</table>
+    </section>
+    <section class="card">
+        <h3>Your access token (what the API checked)</h3>
+        <p class="muted small">Sent with every API call. The API trusts only this: signature, issuer, audience, expiry, scope, roles.</p>
+        <table class="claims">@foreach (var c in Model.ApiClaims) { <tr><th>@c.Key</th><td>@c.Value</td></tr> }</table>
+    </section>
+</div>

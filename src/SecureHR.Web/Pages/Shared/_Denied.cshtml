@@ -1,0 +1,9 @@
+@model HrPage
+@if (Model.DeniedTitle is not null)
+{
+    <div class="denied">
+        <div class="denied-icon">⛔</div>
+        <div><b>@Model.DeniedTitle</b><p>@Model.DeniedReason</p><small>The API refused this request, and wrote it to the audit log.</small></div>
+    </div>
+}
+@if (Model.Error is not null) { <div class="error">@Model.Error</div> }
