@@ -76,7 +76,7 @@ deploy)
   az group create -n "$RG" -l "$LOC" -o none
   say "Deploying infra/main.bicep (about 10 minutes)"
   az deployment group create -g "$RG" -n securehr -f infra/main.bicep -o none \
-    -p suffix="$SUF" entraClientId="$CLIENT_ID" userDomain="$DOMAIN"
+    -p suffix="$SUF" entraClientId="$CLIENT_ID" userDomain="$DOMAIN" frontDoor="${FRONT_DOOR:-true}"
   ok "deployed: $(az resource list -g "$RG" --query 'length(@)') resources"
   ;;
 

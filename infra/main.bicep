@@ -15,6 +15,8 @@ param apiImage string = 'ghcr.io/behindthetapstudio/securehr-api:latest'
 @secure()
 @description('The payroll signing secret. Generated fresh by default; it lives only in Key Vault.')
 param payrollSecret string = newGuid()
+@description('Azure Front Door + WAF. Free Trial and Student subscriptions cannot create Front Door: deploy with false there.')
+param frontDoor bool = true
 
 var names = {
   id: 'id-shr-${suffix}'
@@ -261,7 +263,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
   }
 }
 
-resource afd 'Microsoft.Cdn/profiles@2024-02-01' = {
+resource afd 'Microsoft.Cdn/profiles@2024-02-01' = if (frontDoor) {
   name: names.afd
   location: 'global'
   sku: { name: 'Standard_AzureFrontDoor' }
@@ -287,7 +289,7 @@ resource web 'Microsoft.App/containerApps@2024-03-01' = {
           // on the app registration). No client secret exists anywhere.
           { name: 'AzureAd__ClientCredentials__0__SourceType', value: 'SignedAssertionFromManagedIdentity' }
           { name: 'AzureAd__ClientCredentials__0__ManagedIdentityClientId', value: id.properties.clientId }
-          { name: 'FrontDoor__Id', value: afd.properties.frontDoorId }
+          { name: 'FrontDoor__Id', value: frontDoor ? afd!.properties.frontDoorId : '' }
         ])
         probes: [ { type: 'Readiness', httpGet: { path: '/healthz', port: 8080 } } ]
       } ]
@@ -297,14 +299,14 @@ resource web 'Microsoft.App/containerApps@2024-03-01' = {
 }
 
 // ── Front Door with a WAF in front of the web app (episode 14) ──────────────────────────────────────────────
-resource endpoint 'Microsoft.Cdn/profiles/afdEndpoints@2024-02-01' = {
+resource endpoint 'Microsoft.Cdn/profiles/afdEndpoints@2024-02-01' = if (frontDoor) {
   parent: afd
   name: 'securehr-${suffix}'
   location: 'global'
   properties: { enabledState: 'Enabled' }
 }
 
-resource origins 'Microsoft.Cdn/profiles/originGroups@2024-02-01' = {
+resource origins 'Microsoft.Cdn/profiles/originGroups@2024-02-01' = if (frontDoor) {
   parent: afd
   name: 'web'
   properties: {
@@ -313,7 +315,7 @@ resource origins 'Microsoft.Cdn/profiles/originGroups@2024-02-01' = {
   }
 }
 
-resource origin 'Microsoft.Cdn/profiles/originGroups/origins@2024-02-01' = {
+resource origin 'Microsoft.Cdn/profiles/originGroups/origins@2024-02-01' = if (frontDoor) {
   parent: origins
   name: 'container-app'
   properties: {
@@ -326,7 +328,7 @@ resource origin 'Microsoft.Cdn/profiles/originGroups/origins@2024-02-01' = {
   }
 }
 
-resource route 'Microsoft.Cdn/profiles/afdEndpoints/routes@2024-02-01' = {
+resource route 'Microsoft.Cdn/profiles/afdEndpoints/routes@2024-02-01' = if (frontDoor) {
   parent: endpoint
   name: 'all'
   dependsOn: [ origin ]
@@ -340,7 +342,7 @@ resource route 'Microsoft.Cdn/profiles/afdEndpoints/routes@2024-02-01' = {
   }
 }
 
-resource waf 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-02-01' = {
+resource waf 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-02-01' = if (frontDoor) {
   name: names.waf
   location: 'global'
   sku: { name: 'Standard_AzureFrontDoor' }
@@ -369,7 +371,7 @@ resource waf 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-02-
   }
 }
 
-resource security 'Microsoft.Cdn/profiles/securityPolicies@2024-02-01' = {
+resource security 'Microsoft.Cdn/profiles/securityPolicies@2024-02-01' = if (frontDoor) {
   parent: afd
   name: 'waf'
   properties: {
@@ -424,10 +426,10 @@ resource alert 'Microsoft.Insights/scheduledQueryRules@2023-03-15-preview' = {
   }
 }
 
-output webUrl string = 'https://${endpoint.properties.hostName}'
+output webUrl string = frontDoor ? 'https://${endpoint!.properties.hostName}' : 'https://${web.properties.configuration.ingress.fqdn}'
 output webDirectUrl string = 'https://${web.properties.configuration.ingress.fqdn}'
 output apiInternalFqdn string = api.properties.configuration.ingress.fqdn
 output identityPrincipalId string = id.properties.principalId
 output identityClientId string = id.properties.clientId
-output frontDoorId string = afd.properties.frontDoorId
+output frontDoorId string = frontDoor ? afd!.properties.frontDoorId : ''
 output workspaceId string = logs.properties.customerId
