@@ -110,7 +110,7 @@ EOF
   declare -A ROLE_ID=([Employee]=HR.Employee [Manager]=HR.Manager [HR]=HR.Admin.People [Admin]=HR.Admin.System)
   PASSFILE=$HOME/securehr-test-passwords.txt; : > "$PASSFILE"; chmod 600 "$PASSFILE"
   while IFS=$'\t' read -r i alias name title dept mgr roles; do
-    pw="Shr-$(tr -dc A-Za-z0-9 </dev/urandom | head -c14)!"
+    pw=$(python3 -c 'import secrets; print("Shr-" + secrets.token_urlsafe(12) + "!")')   # not tr|head: SIGPIPE + pipefail would stop the script
     OID[$i]=$(az ad user create --display-name "$name" --user-principal-name "$alias@$DOMAIN" --password "$pw" \
               --force-change-password-next-sign-in false --query id -o tsv)
     az rest --method PATCH --url "https://graph.microsoft.com/v1.0/users/${OID[$i]}" --headers Content-Type=application/json \
