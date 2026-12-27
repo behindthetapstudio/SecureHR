@@ -60,7 +60,13 @@ EOF
   # Only people with an app role assignment may sign in at all: everyone else is stopped by Entra ID itself.
   az ad sp update --id "$SP" --set appRoleAssignmentRequired=true
   sleep 20
-  az ad app permission admin-consent --id "$APP" && ok "admin consent granted"
+  # Admin consent, tenant-wide. (`az ad app permission admin-consent` needs a portal-only token that Cloud Shell
+  # can't get, so we create the same grants directly in Microsoft Graph.)
+  grant() { az rest --method POST --url https://graph.microsoft.com/v1.0/oauth2PermissionGrants --headers Content-Type=application/json \
+              --body "{\"clientId\":\"$SP\",\"consentType\":\"AllPrincipals\",\"resourceId\":\"$1\",\"scope\":\"$2\"}" -o none; }
+  grant "$(az ad sp show --id $GRAPH --query id -o tsv)" "openid profile offline_access User.Read"
+  grant "$SP" "HR.Access"
+  ok "admin consent granted: User.Read and HR.Access, for everyone in the tenant"
   ok "app $APP, roles: Employee, Manager, HR, IT admin; scope api://$APP/HR.Access"
   ;;
 
