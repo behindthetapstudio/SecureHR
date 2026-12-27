@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using SecureHR.Core;
 
 namespace SecureHR.Tests;
@@ -41,6 +42,22 @@ public class AccessTests
         Assert.False(Policy.DecideLeave(As(2), 2).Allowed);
         Assert.True(Policy.DecideLeave(As(2), 4).Allowed);
         Assert.False(Policy.DecideLeave(As(6), 4).Allowed);       // another department's manager
+    }
+}
+
+public class SchemaTests
+{
+    [Fact] // Found in episode 17: seed data inserts HR's own employee ids, which an IDENTITY column refuses.
+    public void Azure_SQL_schema_has_no_identity_on_employee_ids()
+    {
+        var options = new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<HrDb>()
+            .UseSqlServer("Server=unused;Database=hr").Options;
+        using var db = new HrDb(options);
+        var sql = Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.GenerateCreateScript(db.Database);
+        string Table(string name) => sql[sql.IndexOf($"CREATE TABLE [{name}]")..][..sql[sql.IndexOf($"CREATE TABLE [{name}]")..].IndexOf(");")];
+        Assert.DoesNotContain("IDENTITY", Table("Employees"));
+        Assert.DoesNotContain("IDENTITY", Table("Sensitive"));
+        Assert.Contains("IDENTITY", Table("Leave"));   // generated ids are still fine where nobody supplies one
     }
 }
 

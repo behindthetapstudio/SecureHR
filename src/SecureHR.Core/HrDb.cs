@@ -14,6 +14,8 @@ public class HrDb(DbContextOptions<HrDb> options) : DbContext(options)
     {
         b.Entity<Employee>(e =>
         {
+            // Employee ids are HR's own numbers, not database-generated. SQLite didn't mind; Azure SQL's IDENTITY did (episode 17).
+            e.Property(x => x.Id).ValueGeneratedNever();
             e.HasIndex(x => x.Upn).IsUnique();
             e.Property(x => x.Upn).HasMaxLength(200);
             e.Property(x => x.Name).HasMaxLength(200);
@@ -21,6 +23,7 @@ public class HrDb(DbContextOptions<HrDb> options) : DbContext(options)
         b.Entity<SensitiveRecord>(e =>
         {
             e.HasKey(x => x.EmployeeId);
+            e.Property(x => x.EmployeeId).ValueGeneratedNever();
             e.Property(x => x.KeyId).HasMaxLength(300);
         });
         b.Entity<LeaveRequest>().Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
