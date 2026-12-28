@@ -288,6 +288,7 @@ resource web 'Microsoft.App/containerApps@2024-03-01' = {
           { name: 'HrApi__Scope', value: 'api://${entraClientId}/HR.Access' }
           // Episode 8: the web app proves who it is to Entra ID with its managed identity (a federated credential
           // on the app registration). No client secret exists anywhere.
+          { name: 'AzureAd__Prompt', value: 'select_account' }   // always show the account picker (demo with several test people)
           { name: 'AzureAd__ClientCredentials__0__SourceType', value: 'SignedAssertionFromManagedIdentity' }
           { name: 'AzureAd__ClientCredentials__0__ManagedIdentityClientId', value: id.properties.clientId }
           { name: 'FrontDoor__Id', value: frontDoor ? afd!.properties.frontDoorId : '' }
