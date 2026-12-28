@@ -250,7 +250,8 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
         image: apiImage
         resources: { cpu: json('0.5'), memory: '1Gi' }
         env: concat(common, [
-          { name: 'AzureAd__Audience', value: 'api://${entraClientId}' }
+          // No AzureAd__Audience: v2 access tokens carry the bare client id as 'aud', and Microsoft.Identity.Web
+          // accepts both that and api://<client id> when no audience is set (found in episode 17: IDX10214).
           { name: 'Sql__ConnectionString', value: 'Server=tcp:${sql.properties.fullyQualifiedDomainName},1433;Database=hr;Authentication=Active Directory Managed Identity;User Id=${id.properties.clientId};Encrypt=True;' }
           { name: 'KeyVault__Uri', value: kv.properties.vaultUri }
           { name: 'Storage__BlobEndpoint', value: st.properties.primaryEndpoints.blob }

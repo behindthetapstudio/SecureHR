@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
@@ -51,8 +52,13 @@ public sealed class HrApi(HttpClient http, ITokenSource tokens, IHttpContextAcce
         if (res.IsSuccessStatusCode) return;
         if (res.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized)
         {
-            var p = await res.Content.ReadFromJsonAsync<Problem>() ?? new Problem("Access denied", "");
-            throw new ApiDeniedException(p.Title ?? "Access denied", p.Detail ?? "");
+            // Refusals from our own rules carry a JSON problem; the token checks in front of them (401, or the scope
+            // policy's 403) send an empty body. Found in episode 17: never assume there's JSON to read.
+            var body = await res.Content.ReadAsStringAsync();
+            var p = body.Length > 0 ? JsonSerializer.Deserialize<Problem>(body, JsonSerializerOptions.Web) : null;
+            throw res.StatusCode == HttpStatusCode.Unauthorized && p is null
+                ? new ApiDeniedException("Not accepted by the HR API", "The API refused the access token. Sign out and in again; if it keeps happening, IT should check the API's audience setting.")
+                : new ApiDeniedException(p?.Title ?? "Access denied", p?.Detail ?? "");
         }
         if (res.StatusCode == HttpStatusCode.BadRequest)
         {
